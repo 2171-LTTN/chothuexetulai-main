@@ -62,8 +62,13 @@
                 VND / ngày
             </p>
 
+            <div th:if="${carUnavailable}" class="alert alert-warning mt-3 mb-0">
+                <strong>Xe đang được đặt.</strong> Xe này đã có đơn thuê đang xử lý hoặc đang trong thời gian thuê, tạm thời không hiển thị trên trang chủ và không thể đặt thêm.
+            </div>
+
             <!-- NÚT -->
-            <a th:href="@{'/car/' + ${car.id} + '/hop-dong'}"
+            <a th:if="${!carUnavailable}"
+               th:href="@{'/car/' + ${car.id} + '/hop-dong'}"
                class="btn btn-success w-100 mt-3">
                 🚗 Thuê xe ngay
             </a>

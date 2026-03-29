@@ -89,6 +89,20 @@
             .print-only { display: block !important; }
         }
         .print-only { display: none; }
+        .qr-payment-wrap {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        .qr-payment-wrap img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            background: #fff;
+            padding: 12px;
+            box-shadow: 0 4px 16px rgba(0,0,0,.08);
+        }
     </style>
 </head>
 <body>
@@ -266,13 +280,13 @@
                         </div>
 
                         <p class="small text-muted mb-3 mb-md-4">
-                            <i class="bi bi-bank text-primary me-1"></i>
-                            Thanh toán khoản cọc qua <strong>chuyển khoản ngân hàng</strong> (thông tin tài khoản sẽ được gửi sau khi đặt xe).
+                            <i class="bi bi-qr-code-scan text-primary me-1"></i>
+                            Nhấn <strong>Đồng ý &amp; Đặt xe ngay</strong> để mở mã QR — dùng app ngân hàng <strong>quét mã</strong> và chuyển khoản tiền cọc.
                         </p>
 
                         <!-- NÚT HÀNH ĐỘNG -->
                         <div class="d-grid gap-2 no-print">
-                            <button type="submit" class="btn btn-contract btn-lg">
+                            <button type="button" class="btn btn-contract btn-lg" id="btnOpenQrPayment">
                                 <i class="bi bi-check-circle me-1"></i> Đồng ý &amp; Đặt xe ngay
                             </button>
                             <a th:href="@{'/car/' + ${car.id}}" class="btn btn-outline-secondary">
@@ -310,11 +324,52 @@
     © 2026 Thuê Xe Tự Lái — Hotline: 0900 000 000
 </footer>
 
+<!-- Modal thanh toán QR -->
+<div class="modal fade" id="qrPaymentModal" tabindex="-1" aria-labelledby="qrPaymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-success" id="qrPaymentModalLabel">
+                    <i class="bi bi-qr-code-scan me-2"></i>Quét mã QR để thanh toán cọc
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body pt-2">
+                <p class="small text-muted mb-3">Mở ứng dụng ngân hàng trên điện thoại, chọn <strong>Quét mã QR</strong> và hướng camera vào mã bên dưới (hoặc chuyển khoản thủ công theo thông tin).</p>
+                <div class="qr-payment-wrap mb-3">
+                    <img id="qrPaymentImage" src="" alt="Mã QR thanh toán cọc" width="240" height="240">
+                </div>
+                <div class="small bg-white border rounded p-3 text-start">
+                    <div class="mb-2"><span class="text-muted">Ngân hàng:</span> <strong th:text="${paymentBankName}">—</strong></div>
+                    <div class="mb-2"><span class="text-muted">Chủ tài khoản:</span> <strong th:text="${paymentAccountHolder}">—</strong></div>
+                    <div class="mb-2"><span class="text-muted">Số tài khoản:</span> <strong class="user-select-all" th:text="${paymentAccountNumber}">—</strong></div>
+                    <div class="mb-0"><span class="text-muted">Số tiền cọc:</span> <strong class="text-danger" id="qrModalAmount">—</strong></div>
+                    <div class="mt-2 pt-2 border-top"><span class="text-muted">Nội dung CK:</span> <strong class="user-select-all" id="qrModalTransferNote">—</strong></div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 flex-column gap-2">
+                <button type="button" class="btn btn-contract w-100" id="btnConfirmAfterQr">
+                    <i class="bi bi-check2-all me-1"></i> Đã quét &amp; hoàn tất đặt xe
+                </button>
+                <button type="button" class="btn btn-outline-secondary w-100" data-bs-dismiss="modal">Quay lại chỉnh sửa</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<input type="hidden" id="cfgPayBank" th:value="${paymentBankName}">
+<input type="hidden" id="cfgPayHolder" th:value="${paymentAccountHolder}">
+<input type="hidden" id="cfgPayAcc" th:value="${paymentAccountNumber}">
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     const pricePerDay = parseFloat([[${car.price}]]);
+    const carId = [[${car.id}]];
+    const bookingBase = '/booking/' + carId;
     const startInput = document.getElementById('startDate');
     const endInput   = document.getElementById('endDate');
+    const qrModalEl = document.getElementById('qrPaymentModal');
+    const qrModal = qrModalEl ? new bootstrap.Modal(qrModalEl) : null;
 
     // Đặt ngày tối thiểu = hôm nay
     const today = new Date().toISOString().split('T')[0];
@@ -366,17 +421,71 @@
     // Tính ban đầu
     calcTotal();
 
-    // Gắn tham số đặt xe (ngày + cọc) vào form submit
-    document.getElementById('bookingForm').addEventListener('submit', function() {
+    function getDepositAmountVnd() {
+        const s = new Date(startInput.value);
+        const e = new Date(endInput.value);
+        if (isNaN(s) || isNaN(e) || e <= s) return 0;
+        const days = Math.ceil((e - s) / 86400000);
+        const total = days * pricePerDay;
+        return Math.round(total * selectedDepositPercent() / 100);
+    }
+
+    function buildTransferNote() {
+        return 'COC-XE-' + carId + '-' + new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    }
+
+    function buildQrPayload(amountVnd, transferNote) {
+        const bank = document.getElementById('cfgPayBank').value;
+        const holder = document.getElementById('cfgPayHolder').value;
+        const acc = document.getElementById('cfgPayAcc').value;
+        return [
+            'CHUYEN KHOAN DAT COC THUE XE TU LAI',
+            'Ngan hang: ' + bank,
+            'Chu TK: ' + holder,
+            'So TK: ' + acc,
+            'So tien: ' + new Intl.NumberFormat('vi-VN').format(amountVnd) + ' VND',
+            'Noi dung: ' + transferNote
+        ].join('\n');
+    }
+
+    function submitBookingForm() {
+        const form = document.getElementById('bookingForm');
         const sd = startInput.value;
         const ed = endInput.value;
         const dp = document.querySelector('input[name="depositPercent"]:checked');
-        if (sd && ed) {
-            let q = '?startDate=' + encodeURIComponent(sd) + '&endDate=' + encodeURIComponent(ed);
-            if (dp) q += '&depositPercent=' + encodeURIComponent(dp.value);
-            q += '&depositMethod=' + encodeURIComponent('TRANSFER');
-            this.action += q;
+        if (!sd || !ed) return;
+        let q = '?startDate=' + encodeURIComponent(sd) + '&endDate=' + encodeURIComponent(ed);
+        if (dp) q += '&depositPercent=' + encodeURIComponent(dp.value);
+        q += '&depositMethod=' + encodeURIComponent('TRANSFER');
+        form.action = bookingBase + q;
+        form.submit();
+    }
+
+    document.getElementById('btnOpenQrPayment').addEventListener('click', function () {
+        const form = document.getElementById('bookingForm');
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
         }
+        const amount = getDepositAmountVnd();
+        if (amount <= 0) {
+            alert('Vui lòng chọn ngày nhận / trả xe hợp lệ.');
+            return;
+        }
+        const note = buildTransferNote();
+        document.getElementById('qrModalAmount').textContent =
+            new Intl.NumberFormat('vi-VN').format(amount) + ' VND';
+        document.getElementById('qrModalTransferNote').textContent = note;
+        const payload = buildQrPayload(amount, note);
+        const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&ecc=M&data=' +
+            encodeURIComponent(payload);
+        document.getElementById('qrPaymentImage').src = qrUrl;
+        if (qrModal) qrModal.show();
+    });
+
+    document.getElementById('btnConfirmAfterQr').addEventListener('click', function () {
+        if (qrModal) qrModal.hide();
+        submitBookingForm();
     });
 </script>
 </body>

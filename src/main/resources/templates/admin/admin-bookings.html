@@ -12,7 +12,12 @@
 
 <div class="container mt-5">
 
-    <h3>📋 Danh sách đơn thuê xe</h3>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h3 class="mb-0">📋 Danh sách đơn thuê xe</h3>
+        <a href="/" class="btn btn-outline-secondary">
+            ⬅️ Quay về trang chủ
+        </a>
+    </div>
 
     <table class="table mt-3">
 
@@ -38,7 +43,15 @@
                 <span th:text="${b.endDate}"></span>
             </td>
 
-            <td th:text="${b.status}"></td>
+            <td>
+                <th:block th:switch="${b.status}">
+                    <span th:case="'PENDING'">Chờ duyệt</span>
+                    <span th:case="'APPROVED'">Đã duyệt</span>
+                    <span th:case="'REJECTED'">Đã từ chối</span>
+                    <span th:case="'PAID'">Đã thanh toán</span>
+                    <span th:case="*" th:text="${b.status}">—</span>
+                </th:block>
+            </td>
 
             <td>
 
