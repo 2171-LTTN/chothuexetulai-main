@@ -1,0 +1,132 @@
+<div th:fragment="header">
+
+    <!-- NAVBAR -->
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+
+        <div class="container">
+
+            <a class="navbar-brand" href="/">Thuê Xe Tự  Lái</a>
+
+            <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#menu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="menu">
+
+
+                <ul class="navbar-nav ms-auto">
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Trang chủ</a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="/cars">Xe</a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="/contact">Liên hệ</a>
+                    </li>
+
+                    <!-- CHƯA ĐĂNG NHẬP -->
+
+                    <li class="nav-item" th:if="${session.user == null}">
+                        <a class="nav-link" href="/login">Đăng nhập</a>
+                    </li>
+
+                    <li class="nav-item" th:if="${session.user == null}">
+                        <a class="nav-link" href="/register">Đăng ký</a>
+                    </li>
+
+                    <!-- ĐÃ ĐĂNG NHẬP -->
+
+                    <li class="nav-item dropdown" th:if="${session.user != null}">
+
+                        <a class="nav-link dropdown-toggle"
+                           data-bs-toggle="dropdown">
+
+                            Xin chào,
+                            <span th:text="${session.user.name}"></span>
+
+                        </a>
+
+                        <ul class="dropdown-menu dropdown-menu-end">
+
+                            <li>
+                                <a class="dropdown-item" href="/profile">
+                                    Hồ sơ
+                                </a>
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item" href="/booking/history">
+                                    Lịch sử thuê xe
+                                </a>
+                            </li>
+
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+
+                            <li class="nav-item" th:if="${session.user.role == 'ADMIN'}">
+                                <a class="nav-link" href="/admin/bookings">
+                                    📋 Quản lý booking
+                                </a>
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item text-danger" href="/logout">
+                                    Đăng xuất
+                                </a>
+                            </li>
+
+                        </ul>
+
+                    </li>
+
+                </ul>
+
+            </div>
+
+        </div>
+
+    </nav>
+
+
+
+    <!-- BANNER -->
+
+    <div style="
+        position:relative;
+        height:420px;
+        background:url('https://images.unsplash.com/photo-1503376780353-7e6692767b70') center/cover no-repeat;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        text-align:center;
+        color:white;
+    ">
+
+        <div>
+
+            <h1 style="font-size:55px;font-weight:bold;">
+                Thuê Xe Tự Lái
+            </h1>
+
+            <p style="font-size:18px;">
+                Xe mới – Giá tốt – Thuê nhanh trong 1 phút
+            </p>
+
+            <a href="/cars"
+               class="btn btn-warning btn-lg mt-3">
+
+                Xem xe ngay
+
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
