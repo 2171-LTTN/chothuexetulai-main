@@ -1,13 +1,18 @@
 package com.thuexe.thuexetulai.controller;
 
-import com.thuexe.thuexetulai.model.Car;
-import com.thuexe.thuexetulai.repository.CarRepository;
+import java.util.Optional;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 
-import java.util.Optional;
+import com.thuexe.thuexetulai.model.Car;
+import com.thuexe.thuexetulai.repository.CarRepository;
 
 @Controller
 @RequestMapping("/admin/cars")
@@ -15,8 +20,6 @@ public class AdminCarController {
 
     @Autowired
     private CarRepository carRepository;
-
-
 
     // ================= DANH SÁCH =================
     @GetMapping

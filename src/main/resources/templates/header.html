@@ -22,7 +22,7 @@
                     </li>
 
                     <li class="nav-item">
-                        <a class="nav-link" href="/cars">Xe</a>
+                        <a class="nav-link" href="/available-cars">Xe</a>
                     </li>
 
                     <li class="nav-item">
@@ -70,8 +70,26 @@
                             </li>
 
                             <li class="nav-item" th:if="${session.user.role == 'ADMIN'}">
+                                <a class="nav-link" href="/admin">
+                                    🔐 Quản trị
+                                </a>
+                            </li>
+
+                            <li class="nav-item" th:if="${session.user.role == 'ADMIN'}">
                                 <a class="nav-link" href="/admin/bookings">
                                     📋 Quản lý booking
+                                </a>
+                            </li>
+
+                            <li class="nav-item" th:if="${session.user.role == 'ADMIN'}">
+                                <a class="nav-link" href="/admin/cars">
+                                    🚗 Quản lý xe
+                                </a>
+                            </li>
+
+                            <li class="nav-item" th:if="${session.user.role == 'ADMIN'}">
+                                <a class="nav-link" href="/admin/car-rentals">
+                                    📊 Xe đang thuê
                                 </a>
                             </li>
 
@@ -118,7 +136,7 @@
                 Xe mới – Giá tốt – Thuê nhanh trong 1 phút
             </p>
 
-            <a href="/cars"
+            <a href="/available-cars"
                class="btn btn-warning btn-lg mt-3">
 
                 Xem xe ngay

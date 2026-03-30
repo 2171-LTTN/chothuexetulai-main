@@ -1,19 +1,21 @@
 package com.thuexe.thuexetulai.controller;
 
-import com.thuexe.thuexetulai.model.Car;
-import com.thuexe.thuexetulai.repository.BookingRepository;
-import com.thuexe.thuexetulai.repository.CarRepository;
+import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 
-import java.time.LocalDate;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import com.thuexe.thuexetulai.model.Car;
+import com.thuexe.thuexetulai.repository.BookingRepository;
+import com.thuexe.thuexetulai.repository.CarRepository;
 
 @Controller
 public class CarController {
@@ -43,6 +45,53 @@ public class CarController {
                 .toList();
         model.addAttribute("cars", cars);
         return "index";
+    }
+
+    @GetMapping("/cars")
+    public String getCars(Model model) {
+        LocalDate today = LocalDate.now();
+        Set<Long> bookedCarIds = new HashSet<>(
+                bookingRepository.findDistinctCarIdsWithActiveBooking(ACTIVE_BOOKING_STATUSES, today));
+        List<Car> cars = carRepository.findAll().stream()
+                .filter(c -> !bookedCarIds.contains(c.getId()))
+                .toList();
+        model.addAttribute("cars", cars);
+        return "cars";
+    }
+
+    @GetMapping("/available-cars")
+    public String getAvailableCars(
+            @RequestParam(required = false) String brand,
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) String sortBy,
+            Model model) {
+        LocalDate today = LocalDate.now();
+        Set<Long> bookedCarIds = new HashSet<>(
+                bookingRepository.findDistinctCarIdsWithActiveBooking(ACTIVE_BOOKING_STATUSES, today));
+
+        List<Car> cars = carRepository.findAll().stream()
+                .filter(c -> !bookedCarIds.contains(c.getId()))
+                .filter(c -> brand == null || brand.isEmpty() || c.getBrand().toLowerCase().contains(brand.toLowerCase()))
+                .filter(c -> name == null || name.isEmpty() || c.getName().toLowerCase().contains(name.toLowerCase()))
+                .toList();
+
+        // Sắp xếp
+        if (sortBy != null && !sortBy.isEmpty()) {
+            cars = switch(sortBy) {
+                case "price-asc" -> cars.stream().sorted((a, b) -> Double.compare(a.getPrice(), b.getPrice())).toList();
+                case "price-desc" -> cars.stream().sorted((a, b) -> Double.compare(b.getPrice(), a.getPrice())).toList();
+                case "name" -> cars.stream().sorted((a, b) -> a.getName().compareTo(b.getName())).toList();
+                default -> cars;
+            };
+        }
+
+        model.addAttribute("cars", cars);
+        return "available-cars";
+    }
+
+    @GetMapping("/contact")
+    public String contact(Model model) {
+        return "contact";
     }
 
     @GetMapping("/car/{id}")

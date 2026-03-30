@@ -1,19 +1,23 @@
 package com.thuexe.thuexetulai.controller;
 
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+
 import com.thuexe.thuexetulai.dto.BookingHistoryView;
 import com.thuexe.thuexetulai.model.Booking;
 import com.thuexe.thuexetulai.model.User;
 import com.thuexe.thuexetulai.repository.BookingRepository;
 import com.thuexe.thuexetulai.repository.CarRepository;
-import jakarta.servlet.http.HttpSession;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
-import java.util.Comparator;
-import java.util.List;
+import jakarta.servlet.http.HttpSession;
 
 @Controller
 public class BookingController {
@@ -88,6 +92,25 @@ public class BookingController {
 
         return "redirect:/booking/history";
     }
+
+    @GetMapping("/complete-booking/{id}")
+    public String completeBooking(@PathVariable Long id, HttpSession session){
+
+        User user = (User) session.getAttribute("user");
+        if (user == null) {
+            return "redirect:/login";
+        }
+
+        Booking b = bookingRepository.findById(id).orElse(null);
+
+        if(b != null && b.getUserId().equals(user.getId())){
+            b.setStatus("COMPLETED");
+            bookingRepository.save(b);
+        }
+
+        return "redirect:/booking/history";
+    }
+
     @GetMapping("/booking/history")
     public String history(HttpSession session, Model model) {
 
@@ -107,4 +130,20 @@ public class BookingController {
         return "history";
     }
 
+    @GetMapping("/profile")
+    public String profile(HttpSession session, Model model) {
+        User user = (User) session.getAttribute("user");
+        if (user == null) {
+            return "redirect:/login";
+        }
+
+        List<BookingHistoryView> bookings = bookingRepository.findAll().stream()
+                .filter(b -> b.getUserId().equals(user.getId()))
+                .sorted(Comparator.comparing(Booking::getId).reversed())
+                .map(b -> new BookingHistoryView(b, carRepository.findById(b.getCarId()).orElse(null)))
+                .toList();
+
+        model.addAttribute("bookings", bookings);
+        return "profile";
+    }
 }

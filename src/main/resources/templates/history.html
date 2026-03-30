@@ -119,6 +119,7 @@
                             <span th:case="'APPROVED'">Đã duyệt</span>
                             <span th:case="'REJECTED'">Đã từ chối</span>
                             <span th:case="'PAID'">Đã thanh toán</span>
+                            <span th:case="'COMPLETED'">Đã hoàn thành</span>
                             <span th:case="*" th:text="${b.status}">—</span>
                         </th:block>
                     </td>
@@ -136,6 +137,12 @@
                            th:href="@{'/payment/' + ${b.id}}"
                            class="btn btn-primary btn-sm">
                             💳 Thanh toán còn lại
+                        </a>
+                        <a th:if="${b.status == 'PAID'}"
+                           th:href="@{'/complete-booking/' + ${b.id}}"
+                           class="btn btn-success btn-sm"
+                           onclick="return confirm('Xác nhận hoàn thành thuê xe?');">
+                            ✅ Hoàn thành
                         </a>
                     </td>
 
